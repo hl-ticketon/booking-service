@@ -237,9 +237,9 @@ type CheckCredentialsRequest struct {
 	Password    string
 }
 
-func (s *Service) CheckCredentials(ctx context.Context, req CheckCredentialsRequest) *apperrs.AppError {
+func (s *Service) CheckCredentials(ctx context.Context, req CheckCredentialsRequest) (*entities.ID, *apperrs.AppError) {
 	if req.Email == nil && req.PhoneNumber == nil {
-		return apperrs.New(apperrs.ErrCodeBadRequest, "email or phone number must be provided", nil, nil)
+		return nil, apperrs.New(apperrs.ErrCodeBadRequest, "email or phone number must be provided", nil, nil)
 	}
 
 	var user *user.User
@@ -250,29 +250,29 @@ func (s *Service) CheckCredentials(ctx context.Context, req CheckCredentialsRequ
 	} else if req.PhoneNumber != nil && req.PhoneNumber.IsValid() {
 		user, err = s.repository.GetUserByPhoneNumber(ctx, *req.PhoneNumber)
 	} else {
-		return apperrs.New(apperrs.ErrCodeBadRequest, "email or phone number must be provided", nil, nil)
+		return nil, apperrs.New(apperrs.ErrCodeBadRequest, "email or phone number must be provided", nil, nil)
 	}
 
 	if err != nil {
-		return apperrs.New(apperrs.ErrCodeInternal, "failed to get user", err, nil)
+		return nil, apperrs.New(apperrs.ErrCodeInternal, "failed to get user", err, nil)
 	}
 
 	if user == nil {
-		return apperrs.New(apperrs.ErrCodeUnauthorized, "invalid credentials", nil, nil)
+		return nil, apperrs.New(apperrs.ErrCodeUnauthorized, "invalid credentials", nil, nil)
 	}
 
 	if !user.EmailVerified {
-		return apperrs.New(apperrs.ErrCodeForbidden, "needs to verify email", nil, nil)
+		return nil, apperrs.New(apperrs.ErrCodeForbidden, "needs to verify email", nil, nil)
 	}
 	if !user.IsValid() {
-		return apperrs.New(apperrs.ErrCodeUnauthorized, "user is not valid", nil, nil)
+		return nil, apperrs.New(apperrs.ErrCodeUnauthorized, "user is not valid", nil, nil)
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
-		return apperrs.New(apperrs.ErrCodeUnauthorized, "invalid credentials", nil, nil)
+		return nil, apperrs.New(apperrs.ErrCodeUnauthorized, "invalid credentials", nil, nil)
 	}
 
-	return nil
+	return &user.ID, nil
 }
 
 type UpdateUserRequest struct {

@@ -116,19 +116,22 @@ func (s *UserServer) VerifyEmail(ctx context.Context, req *pb.VerifyRequest) (*e
 	return &emptypb.Empty{}, nil
 }
 
-func (s *UserServer) CheckCredentials(ctx context.Context, req *pb.CheckCredentialsRequest) (*emptypb.Empty, error) {
+func (s *UserServer) CheckCredentials(ctx context.Context, req *pb.CheckCredentialsRequest) (*pb.CheckCredentialsResponse, error) {
 	if err := req.ValidateAll(); err != nil {
 		return nil, err
 	}
-	if err := s.service.CheckCredentials(ctx, user.CheckCredentialsRequest{
+	id, err := s.service.CheckCredentials(ctx, user.CheckCredentialsRequest{
 		Email:       entities.NewEmailPtrFromStringPtr(req.Email),
 		PhoneNumber: entities.NewPhonePtrFromStringPtr(req.PhoneNumber),
 		Password:    req.Password,
-	}); err != nil {
+	})
+	if err != nil {
 		return nil, err.GRPC().Err()
 	}
 
-	return &emptypb.Empty{}, nil
+	return &pb.CheckCredentialsResponse{
+		Id: id.String(),
+	}, nil
 }
 
 func (s *UserServer) UpdateUser(ctx context.Context, req *pb.UpdateUserRequest) (*emptypb.Empty, error) {
