@@ -1,21 +1,21 @@
 services:
-  user-service_postgres:
+  booking-service_postgres:
     image: postgres:15
-    container_name: user-service_postgres
+    container_name: booking-service_postgres
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
       POSTGRES_DB: postgres
     ports:
-      - "5432:5432"
+      - "5434:5432"
     volumes:
-      - user-service_postgres-data:/var/lib/postgresql/data
+      - booking-service_postgres-data:/var/lib/postgresql/data
     networks:
-      - user-network
+      - booking-network
 
 volumes:
-  user-service_postgres-data:
+  booking-service_postgres-data:
 
 networks:
-  user-network:
+  booking-network:
     driver: bridge

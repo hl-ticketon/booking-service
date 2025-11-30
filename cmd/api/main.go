@@ -9,15 +9,13 @@ import (
 	"time"
 
 	"github.com/hl-ticketon/common/connections"
-	orgnaizationpb "github.com/hl-ticketon/common/proto/organization"
-	pb "github.com/hl-ticketon/common/proto/user"
+	bookingpb "github.com/hl-ticketon/common/proto/booking"
+	"github.com/hl-ticketon/common/rpc"
 
-	"github.com/hl-ticketon/user-service/internal/application/organization"
-	"github.com/hl-ticketon/user-service/internal/application/user"
-	"github.com/hl-ticketon/user-service/internal/config"
-	"github.com/hl-ticketon/user-service/internal/infrastructure/db/postgres"
-	"github.com/hl-ticketon/user-service/internal/interfaces/grpc"
-	"github.com/hl-ticketon/user-service/internal/rpc"
+	"github.com/hl-ticketon/booking-service/internal/application/booking"
+	"github.com/hl-ticketon/booking-service/internal/config"
+	"github.com/hl-ticketon/booking-service/internal/infrastructure/db/postgres"
+	"github.com/hl-ticketon/booking-service/internal/interfaces/grpc"
 )
 
 func main() {
@@ -38,20 +36,25 @@ func main() {
 	defer postgresClient.Close()
 
 	// Repositories
-	userRepository := postgres.NewUserRepository(postgresClient)
-	otpRepository := postgres.NewOTPRepository(postgresClient)
-	organizationRepository := postgres.NewOrganizationRepository(postgresClient)
+	bookingRepository := postgres.NewBookingRepository(postgresClient, cfg)
 
 	// RPC Clients
-	notificationSvcRPC := rpc.NewNotificationServiceRPC(cfg.RPC.NotificationServiceURL)
+	userServiceRPC, err := rpc.NewUserServiceClient(cfg.RPC.UserServiceURL)
+	if err != nil {
+		log.Error("failed to create user service RPC client", slog.String("error", err.Error()))
+		os.Exit(1)
+	}
+	eventServiceRPC, err := rpc.NewEventServiceClient(cfg.RPC.EventServiceURL)
+	if err != nil {
+		log.Error("failed to create event service RPC client", slog.String("error", err.Error()))
+		os.Exit(1)
+	}
 
 	// Services
-	userService := user.NewService(log, userRepository, otpRepository, organizationRepository, notificationSvcRPC)
-	organizationService := organization.NewService(log, organizationRepository)
+	bookingService := booking.NewService(cfg, log, bookingRepository, userServiceRPC, eventServiceRPC)
 
 	// Interfaces (GRPC, HTTP, etc.)
-	userServer := grpc.NewUserServer(userService)
-	organizationServer := grpc.NewOrganizationServer(organizationService)
+	bookingServer := grpc.NewBookingServer(bookingService)
 
 	// gRPC Server
 	grpcServer, err := grpc.NewServer(cfg.GRPC.Port, log)
@@ -60,8 +63,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	pb.RegisterUserServiceServer(grpcServer.Srv, userServer)
-	orgnaizationpb.RegisterOrganizationServiceServer(grpcServer.Srv, organizationServer)
+	bookingpb.RegisterBookingServiceServer(grpcServer.Srv, bookingServer)
 
 	go grpcServer.Start()
 

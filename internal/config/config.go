@@ -3,6 +3,7 @@ package config
 import (
 	"log"
 	"sync"
+	"time"
 
 	"github.com/caarlos0/env/v11"
 )
@@ -14,10 +15,13 @@ var (
 
 type (
 	Config struct {
-		GRPC GRPC `envPrefix:"GRPC_"`
-		Log  Log  `envPrefix:"LOG_"`
-		DB   DB   `envPrefix:"DB_"`
-		RPC  RPC  `envPrefix:"RPC_"`
+		GRPC          GRPC          `envPrefix:"GRPC_"`
+		Log           Log           `envPrefix:"LOG_"`
+		DB            DB            `envPrefix:"DB_"`
+		RPC           RPC           `envPrefix:"RPC_"`
+		Kafka         KafkaConfig   `envPrefix:"KAFKA_"`
+		BookingExpiry time.Duration `env:"BOOKING_EXPIRY" envDefault:"10m"`
+		Payment       Payment       `envPrefix:"PAYMENT_"`
 	}
 	GRPC struct {
 		Port string `env:"PORT" envDefault:":50051"`
@@ -29,7 +33,19 @@ type (
 		URL string `env:"URL,required"`
 	}
 	RPC struct {
-		NotificationServiceURL string `env:"NOTIFICATION_SERVICE_URL" envDefault:"localhost:8080"`
+		UserServiceURL         string `env:"USER_SERVICE_URL" envDefault:"localhost:50051"`
+		OrganizationServiceURL string `env:"ORGANIZATION_SERVICE_URL" envDefault:"localhost:50051"`
+		EventServiceURL        string `env:"EVENT_SERVICE_URL" envDefault:"localhost:50051"`
+	}
+	KafkaConfig struct {
+		ProducerBrokers []string `env:"PRODUCER_BROKERS" envSeparator:","`
+		ProducerTopic   string   `env:"PRODUCER_TOPIC" envDefault:"event-events"`
+		ConsumerBrokers []string `env:"CONSUMER_BROKERS" envSeparator:","`
+		ConsumerTopic   string   `env:"CONSUMER_TOPIC" envDefault:"event-events"`
+		ConsumerGroup   string   `env:"CONSUMER_GROUP" envDefault:"booking-service-group"`
+	}
+	Payment struct {
+		StripeAPIKey string `env:"STRIPE_API_KEY,required"`
 	}
 )
 
